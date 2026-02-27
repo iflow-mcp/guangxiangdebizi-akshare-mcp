@@ -22,11 +22,14 @@ from tools.stock_hk_hist import stock_hk_hist
 from tools.stock_zh_a_hist import stock_zh_a_hist
 
 # 配置日志
+log_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs")
+os.makedirs(log_dir, exist_ok=True)
+
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler('logs/akshare_mcp.log'),
+        logging.FileHandler(os.path.join(log_dir, 'akshare_mcp.log')),
         logging.StreamHandler()
     ]
 )
@@ -53,22 +56,27 @@ def main():
     config = ServerConfig()
     
     # 确保日志目录存在
-    os.makedirs("logs", exist_ok=True)
+    os.makedirs(log_dir, exist_ok=True)
     
     logger.info(f"启动 {config.server_name}")
     logger.info(f"传输协议: {config.transport}")
-    logger.info(f"服务地址: {config.host}:{config.port}")
     
     try:
-        # 启动SSE服务器
-        mcp.run(
-            transport=config.transport,
-            host=config.host,
-            port=config.port
-        )
+        # 根据传输协议启动不同的服务器
+        if config.transport == "stdio":
+            logger.info("使用stdio传输协议")
+            mcp.run(transport="stdio")
+        else:
+            logger.info(f"服务地址: {config.host}:{config.port}")
+            # 启动SSE服务器
+            mcp.run(
+                transport=config.transport,
+                host=config.host,
+                port=config.port
+            )
     except Exception as e:
         logger.error(f"服务器启动失败: {e}")
         raise
 
 if __name__ == "__main__":
-    main() 
+    main()
